@@ -552,19 +552,21 @@
     <script>
   (function () {
     const COOLDOWN_MS = 60 * 60 * 1000;
-    const STORAGE_KEY = 'rei_das_bets_roleta_v1';
+    const STORAGE_KEY = 'rei_das_bets_roleta_v2';
+
+    // 11 fatias exatas: R$10 (x3), R$30 (x2), R$50 (x2), Pix Misterioso, Não Ganhou (x2), Tente Mais Uma Vez, Banca R$50
     const PRIZES = [
-      { label: 'R$10', lines: ['R$10'] },
-      { label: 'R$30', lines: ['R$30'] },
-      { label: 'NÃO GANHOU', lines: ['NÃO', 'GANHOU'] },
-      { label: 'R$50', lines: ['R$50'] },
-      { label: 'TENTE MAIS UMA VEZ', lines: ['TENTE', 'DE NOVO'] },
-      { label: 'R$10', lines: ['R$10'] },
-      { label: 'PIX MISTERIOSO', lines: ['PIX', 'MISTERIOSO'] },
-      { label: 'NÃO GANHOU', lines: ['NÃO', 'GANHOU'] },
-      { label: 'R$30', lines: ['R$30'] },
-      { label: 'NÃO GANHOU', lines: ['NÃO', 'GANHOU'] },
-      { label: 'GANHOU UMA BANCA DE R$50', lines: ['BANCA', 'R$50'] }
+      { label: 'R$10', lines: ['R$10'], accent: '#00e5ff' },
+      { label: 'R$30', lines: ['R$30'], accent: '#38bdf8' },
+      { label: 'NÃO GANHOU', lines: ['NÃO', 'GANHOU'], accent: '#64748b' },
+      { label: 'R$50', lines: ['R$50'], accent: '#00e5ff' },
+      { label: 'TENTE MAIS UMA VEZ', lines: ['TENTE', 'DE NOVO'], accent: '#7dd3fc' },
+      { label: 'R$10', lines: ['R$10'], accent: '#00e5ff' },
+      { label: 'PIX MISTERIOSO', lines: ['PIX', 'MISTERIOSO'], accent: '#38bdf8' },
+      { label: 'NÃO GANHOU', lines: ['NÃO', 'GANHOU'], accent: '#64748b' },
+      { label: 'R$30', lines: ['R$30'], accent: '#38bdf8' },
+      { label: 'R$50', lines: ['R$50'], accent: '#00e5ff' },
+      { label: 'GANHOU UMA BANCA DE R$50', lines: ['BANCA', 'R$50'], accent: '#00e5ff' }
     ];
 
     const openBtn = document.getElementById('open-wheel-btn');
@@ -581,6 +583,19 @@
     let currentRotation = 0;
     let spinning = false;
     let ledTimer = null;
+
+    // Garante que o centro nunca gire de cabeça para baixo
+    let hubBadge = document.getElementById('wheel-center-badge');
+    if (!hubBadge && svg.parentElement) {
+      svg.parentElement.classList.add('relative');
+      hubBadge = document.createElement('div');
+      hubBadge.id = 'wheel-center-badge';
+      hubBadge.className =
+        'pointer-events-none absolute left-1/2 top-[calc(50%+11px)] -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-[#050507] border-2 border-[#00e5ff] shadow-[0_0_18px_rgba(0,229,255,0.65)] flex flex-col items-center justify-center leading-none select-none';
+      hubBadge.innerHTML =
+        '<span class="text-[9px] font-extrabold tracking-widest text-[#00e5ff]">REI</span><span class="text-[8px] font-bold tracking-wider text-white mt-0.5">BETS</span>';
+      svg.parentElement.appendChild(hubBadge);
+    }
 
     function readState() {
       try {
@@ -604,7 +619,7 @@
     }
 
     function polarToCartesian(cx, cy, r, angleDeg) {
-      const rad = (angleDeg - 90) * Math.PI / 180;
+      const rad = ((angleDeg - 90) * Math.PI) / 180;
       return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
     }
 
@@ -613,42 +628,42 @@
       const slice = 360 / n;
       const cx = 160;
       const cy = 160;
-      const outerR = 154;
-      const innerR = 136;
-      const hubR = 32;
+      const outerR = 155;
+      const innerR = 135;
 
       let html = `
         <defs>
-          <radialGradient id="wheelBgGlow" cx="50%" cy="50%" r="55%">
-            <stop offset="0%" stop-color="#0a254d"/>
-            <stop offset="100%" stop-color="#040812"/>
+          <radialGradient id="wheelSliceBlue" cx="50%" cy="50%" r="65%">
+            <stop offset="0%" stop-color="#041024"/>
+            <stop offset="75%" stop-color="#092957"/>
+            <stop offset="100%" stop-color="#0d3b7a"/>
           </radialGradient>
-          <filter id="neonGlow" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="2.5" result="blur"/>
-            <feMerge>
-              <feMergeNode in="blur"/>
-              <feMergeNode in="SourceGraphic"/>
-            </feMerge>
+          <radialGradient id="wheelSliceDark" cx="50%" cy="50%" r="65%">
+            <stop offset="0%" stop-color="#05070d"/>
+            <stop offset="80%" stop-color="#0a1222"/>
+            <stop offset="100%" stop-color="#0f1d36"/>
+          </radialGradient>
+          <filter id="textGlow" x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#00e5ff" flood-opacity="0.7"/>
           </filter>
         </defs>
-        <circle cx="${cx}" cy="${cy}" r="${outerR}" fill="#050b16" stroke="#00e5ff" stroke-width="2.5" filter="url(#neonGlow)"/>
+        <circle cx="${cx}" cy="${cy}" r="${outerR}" fill="#040914" stroke="#00e5ff" stroke-width="2.5"/>
       `;
 
-      // 24 LEDs ao redor da borda externa
-      const ledCount = 24;
-      for (let i = 0; i < ledCount; i++) {
-        const angle = (i * 360) / ledCount;
+      // 24 LEDs ao redor
+      for (let i = 0; i < 24; i++) {
+        const angle = (i * 360) / 24;
         const pos = polarToCartesian(cx, cy, 145, angle);
-        html += `<circle class="wheel-led" data-idx="${i}" cx="${pos.x.toFixed(1)}" cy="${pos.y.toFixed(1)}" r="3.4" fill="#00e5ff" opacity="0.35"/>`;
+        html += `<circle class="wheel-led" cx="${pos.x.toFixed(1)}" cy="${pos.y.toFixed(1)}" r="3.5" fill="#00e5ff" opacity="0.35"/>`;
       }
 
-      // 11 fatias com texto em 1-2 linhas centralizadas no raio
+      // Fatias + texto radial com contorno e brilho
       PRIZES.forEach((item, i) => {
         const startAngle = i * slice;
         const endAngle = (i + 1) * slice;
         const p1 = polarToCartesian(cx, cy, innerR, startAngle);
         const p2 = polarToCartesian(cx, cy, innerR, endAngle);
-        const fill = i % 2 === 0 ? '#071d3d' : '#0b101b';
+        const fill = i % 2 === 0 ? 'url(#wheelSliceBlue)' : 'url(#wheelSliceDark)';
 
         html += `
           <path
@@ -660,12 +675,16 @@
         `;
 
         const midAngle = startAngle + slice / 2;
-        const textPos = polarToCartesian(cx, cy, 94, midAngle);
+        const textPos = polarToCartesian(cx, cy, 92, midAngle);
+        const rotateAngle = midAngle > 90 && midAngle < 270 ? midAngle + 180 : midAngle;
         const lineHeight = 10.5;
-        const startOffset = -((item.lines.length - 1) * lineHeight) / 2;
+        const startDy = -((item.lines.length - 1) * lineHeight) / 2;
 
         const tspans = item.lines
-          .map((line, idx) => `<tspan x="${textPos.x.toFixed(1)}" dy="${idx === 0 ? startOffset : lineHeight}">${line}</tspan>`)
+          .map(
+            (line, idx) =>
+              `<tspan x="${textPos.x.toFixed(1)}" dy="${idx === 0 ? startDy : lineHeight}">${line}</tspan>`
+          )
           .join('');
 
         html += `
@@ -673,22 +692,21 @@
             x="${textPos.x.toFixed(1)}"
             y="${textPos.y.toFixed(1)}"
             fill="#ffffff"
-            font-size="8.6"
+            stroke="#030b18"
+            stroke-width="2.4"
+            paint-order="stroke fill"
+            font-size="8.4"
             font-weight="800"
+            letter-spacing="0.4"
             text-anchor="middle"
             dominant-baseline="central"
-            transform="rotate(${midAngle} ${textPos.x.toFixed(1)} ${textPos.y.toFixed(1)})"
+            filter="url(#textGlow)"
+            transform="rotate(${rotateAngle.toFixed(1)} ${textPos.x.toFixed(1)} ${textPos.y.toFixed(1)})"
           >${tspans}</text>
         `;
       });
 
-      // Miolo central com selo
-      html += `
-        <circle cx="${cx}" cy="${cy}" r="${hubR}" fill="#050507" stroke="#00e5ff" stroke-width="2.5" filter="url(#neonGlow)"/>
-        <text x="${cx}" y="${cy - 3}" fill="#00e5ff" font-size="8" font-weight="800" text-anchor="middle">REI</text>
-        <text x="${cx}" y="${cy + 8}" fill="#ffffff" font-size="7" font-weight="700" text-anchor="middle">BETS</text>
-      `;
-
+      html += `<circle cx="${cx}" cy="${cy}" r="34" fill="#050507" stroke="#00e5ff" stroke-width="2.2"/>`;
       svg.innerHTML = html;
       startLedAnimation(false);
     }
@@ -706,7 +724,7 @@
           led.setAttribute('opacity', active ? '1' : '0.28');
         });
         step = (step + 1) % 24;
-      }, fast ? 90 : 260);
+      }, fast ? 85 : 240);
     }
 
     function playTone(freq, duration) {
@@ -729,6 +747,94 @@
     function updateCooldownUI() {
       const state = readState();
       const remaining = state && state.nextSpinAt ? state.nextSpinAt - Date.now() : 0;
+
+      if (state && state.lastPrize && lastBtn) {
+        lastBtn.classList.remove('hidden');
+      }
+
+      if (remaining > 0 && !spinning) {
+        cooldownEl.textContent = `Aguarde ${formatMMSS(remaining)} para girar novamente`;
+        if (statusEl) statusEl.textContent = `Cooldown ${formatMMSS(remaining)}`;
+        spinBtn.disabled = true;
+        spinBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      } else {
+        if (!spinning) cooldownEl.textContent = '';
+        if (statusEl) statusEl.textContent = 'Toque para girar';
+        spinBtn.disabled = false;
+        spinBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
+    function spin() {
+      if (spinning) return;
+      const state = readState();
+      if (state && state.nextSpinAt && state.nextSpinAt > Date.now()) {
+        updateCooldownUI();
+        return;
+      }
+
+      spinning = true;
+      updateCooldownUI();
+      startLedAnimation(true);
+
+      const n = PRIZES.length;
+      const slice = 360 / n;
+      const index = Math.floor(Math.random() * n);
+      const targetAngle = 360 - (index * slice + slice / 2);
+      currentRotation += 360 * 6 + ((targetAngle - (currentRotation % 360) + 360) % 360);
+
+      svg.style.transform = `rotate(${currentRotation}deg)`;
+      playTone(540, 0.12);
+
+      setTimeout(() => {
+        const prize = PRIZES[index].label;
+        const isRetry = prize === 'TENTE MAIS UMA VEZ';
+        const nextSpinAt = isRetry ? 0 : Date.now() + COOLDOWN_MS;
+
+        writeState({ lastPrize: prize, nextSpinAt });
+        startLedAnimation(false);
+        playTone(isRetry ? 680 : 920, 0.25);
+
+        cooldownEl.textContent = isRetry
+          ? 'Resultado: TENTE MAIS UMA VEZ — giro liberado na hora!'
+          : `Resultado: ${prize}`;
+        spinning = false;
+        updateCooldownUI();
+      }, 4550);
+    }
+
+    renderWheel();
+    updateCooldownUI();
+    setInterval(updateCooldownUI, 1000);
+
+    openBtn?.addEventListener('click', () => {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      updateCooldownUI();
+    });
+
+    closeBtn?.addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    });
+
+    spinBtn.addEventListener('click', spin);
+
+    lastBtn?.addEventListener('click', () => {
+      const state = readState();
+      if (state?.lastPrize) {
+        cooldownEl.textContent = `Último resultado: ${state.lastPrize}`;
+      }
+    });
+  })();
+</script>
 
       if (state && state.lastPrize && lastBtn) {
         lastBtn.classList.remove('hidden');
