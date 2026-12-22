@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REI DAS BETS | Tudo em um só lugar !</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonte Inter (moderna e limpa) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            void: '#050507',       /* Preto profundo de fundo */
+            surface: '#0d0d12',    /* Preto elevado para cards/botões */
+            neon: '#0088ff',       /* Azul elétrico principal */
+            cyanNeon: '#00e5ff',   /* Azul ciano brilhante para destaques */
+          },
+          boxShadow: {
+            'neon-sm': '0 0 12px rgba(0, 136, 255, 0.35), inset 0 0 8px rgba(0, 229, 255, 0.12)',
+            'neon-md': '0 0 22px rgba(0, 136, 255, 0.5), 0 0 6px rgba(0, 229, 255, 0.35)',
+            'neon-avatar': '0 0 28px rgba(0, 136, 255, 0.6), 0 0 10px rgba(0, 229, 255, 0.5)',
+            'neon-box': '0 0 14px rgba(0, 136, 255, 0.25), inset 0 0 10px rgba(0, 136, 255, 0.08)',
+          },
+          keyframes: {
+            pulseGlow: {
+              '0%, 100%': { boxShadow: '0 0 18px rgba(0, 136, 255, 0.45), 0 0 4px rgba(0, 229, 255, 0.3)' },
+              '50%': { boxShadow: '0 0 28px rgba(0, 229, 255, 0.65), 0 0 10px rgba(0, 136, 255, 0.5)' },
+            },
+            modalIn: {
+              '0%': { opacity: '0', transform: 'translateY(18px) scale(0.97)' },
+              '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+            },
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+          },
+          animation: {
+            'pulse-glow': 'pulseGlow 3s ease-in-out infinite',
+            'modal-in': 'modalIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'fade-in': 'fadeIn 0.2s ease-out forwards',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Configurações base e suavização de fonte */
+    html, body {
+      background-color: #050507;
+      color: #ffffff;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Efeito de textura/grade muito sutil ao fundo para profundidade */
+    .bg-grid {
+      background-image:
+        linear-gradient(to right, rgba(0, 136, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 136, 255, 0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* Brilho radial azul elétrico no topo */
+    .top-glow {
+      background: radial-gradient(
+        circle at 50% 0%,
+        rgba(0, 136, 255, 0.28) 0%,
+        rgba(0, 229, 255, 0.08) 32%,
+        rgba(5, 5, 7, 0) 70%
+      );
+    }
+
+    /* Transição suave para os botões e cards */
+    .neon-interactive {
+      transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+    }
+    .neon-interactive:hover {
+      transform: translateY(-2px);
+      border-color: #00e5ff;
+      box-shadow: 0 0 22px rgba(0, 136, 255, 0.55), 0 0 8px rgba(0, 229, 255, 0.35);
+    }
+    .neon-interactive:active {
+      transform: translateY(0) scale(0.985);
+    }
+
+    /* Scrollbar discreta dentro do modal */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #050507;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(0, 136, 255, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-void bg-grid min-h-screen w-full font-sans text-white flex justify-center relative">
+
+  <!-- Brilho radial azul elétrico fixo no topo -->
+  <div class="top-glow pointer-events-none fixed inset-x-0 top-0 h-[420px] z-0"></div>
+
+  <!-- Container principal centralizado (mobile-first) -->
+  <main class="relative z-10 w-full max-w-[440px] min-h-screen flex flex-col justify-between px-5 pt-12 pb-8">
+
+    <!-- ======================================================
+         1. TOPO / PERFIL
+         Edite sua foto, nome, @handle e bio curta logo abaixo
+         ====================================================== -->
+    <div class="w-full flex flex-col items-center">
+      <header class="w-full flex flex-col items-center text-center mb-9">
+
+        <!-- Avatar circular com borda neon azul elétrico -->
+        <div class="relative mb-5">
+          <div class="w-28 h-28 rounded-full p-[3px] bg-gradient-to-tr from-neon via-cyanNeon to-neon shadow-neon-avatar">
+            <!-- EDITE AQUI: coloque sua foto com o nome logo.png na mesma pasta do index.html -->
+            <img
+              id="profile-avatar"
+              src="logo.png"
+              onerror="this.src='https://placehold.co/240x240/0d0d12/00e5ff?text=REI+DAS+BETS'"
+              alt="Logo REI DAS BETS"
+              class="w-full h-full object-cover rounded-full bg-surface border-2 border-void"
+            />
+          </div>
+          <!-- Bolinha indicadora "online / ativo" em azul neon -->
+          <span
+            title="Online"
+            class="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-cyanNeon border-2 border-void shadow-[0_0_10px_#00e5ff]"
+          ></span>
+        </div>
+
+        <!-- EDITE AQUI: Seu nome ou marca -->
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-wider uppercase text-white flex items-center justify-center gap-2 drop-shadow-[0_0_12px_rgba(0,229,255,0.65)]">
+          <span>REI DAS BETS</span>
+          <!-- Selo verificado azul elétrico -->
+          <svg class="w-5 h-5 text-cyanNeon drop-shadow-[0_0_6px_rgba(0,229,255,0.8)] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2l2.39 2.39 3.38-.42.85 3.3 3.04 1.54-1.54 3.04.85 3.3-2.99 1.63-.42 3.38-3.3-.85L12 22l-2.39-2.39-3.38.42-.85-3.3-3.04-1.54 1.54-3.04-.85-3.3 2.99-1.63.42-3.38 3.3.85L12 2zm-1.1 13.4l5.2-5.2-1.4-1.4-3.8 3.8-1.9-1.9-1.4 1.4 3.3 3.3z"/>
+          </svg>
+        </h1>
+
+        <!-- EDITE AQUI: Sua frase de destaque / bio curta -->
+        <p class="text-sm font-semibold text-cyanNeon/90 mt-2 tracking-wide">
+          Tudo em um só lugar !
+        </p>
+      </header>
+
+      <!-- ======================================================
+           2. BOTÕES PRINCIPAIS (LINKS)
+           ====================================================== -->
+      <section class="w-full flex flex-col gap-4" aria-label="Links principais">
+
+        <!-- BOTÃO DESTAQUE: LANÇAMENTOS (Abre o modal com a lista de links) -->
+        <button
+          id="open-launches-btn"
+          type="button"
+          class="neon-interactive animate-pulse-glow w-full rounded-2xl bg-gradient-to-r from-[#06182c] via-surface to-[#06182c] border border-cyanNeon/80 px-5 py-4 flex items-center justify-between text-left cursor-pointer group"
+        >
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-neon/15 border border-cyanNeon/50 flex items-center justify-center text-cyanNeon shadow-neon-sm group-hover:bg-neon/25 transition-colors">
+              <!-- Ícone de Foguete (SVG) -->
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+                <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+                <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
+                <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
+              </svg>
+            </div>
+            <div>
+              <span class="block text-base font-bold text-white tracking-tight">Lançamentos</span>
+              <span class="block text-xs text-cyanNeon/80 font-medium">Toque para ver todos os links</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-neon/20 text-cyanNeon border border-cyanNeon/40">
+              Novo
+            </span>
+            <svg class="w-5 h-5 text-cyanNeon group-hover:translate-x-0.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m9 18 6-6-6-6"/>
+            </svg>
+          </div>
+        </button>
+
+        <!-- BOTÃO: GRUPO DO WHATSAPP -->
+        <a
+          href="https://chat.whatsapp.com/Bm26aJuhku46HoBrgnRGP8?s=cl&p=i&iam=2"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="neon-interactive w-full rounded-2xl bg-surface border border-neon/50 shadow-neon-sm px-5 py-4 flex items-center justify-between group"
+        >
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-void border border-neon/40 flex items-center justify-center text-cyanNeon group-hover:text-white group-hover:bg-neon/20 transition-colors">
+              <!-- Ícone Oficial WhatsApp (SVG) -->
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.12c-.24.68-1.42 1.31-1.95 1.39-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.93-4.37-.14-.19-1.18-1.57-1.18-3 0-1.42.75-2.12 1.01-2.41.27-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.75 1.23 1.6 1.99 1.1.98 2.02 1.28 2.31 1.43.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.27.1 1.69.8 1.98.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/>
+              </svg>
+            </div>
+            <div>
+              <span class="block text-base font-bold text-white tracking-tight">Grupo do WhatsApp</span>
+              <span class="block text-xs text-zinc-400">Entre no grupo VIP gratuito</span>
+            </div>
+          </div>
+          <svg class="w-5 h-5 text-neon group-hover:text-cyanNeon group-hover:translate-x-0.5 transition-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+          </svg>
+        </a>
+
+        <!-- BOTÃO: GRUPO DO TELEGRAM -->
+        <a
+          href="https://t.me/+qf7lbQ7Yia8zYWEx"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="neon-interactive w-full rounded-2xl bg-surface border border-neon/50 shadow-neon-sm px-5 py-4 flex items-center justify-between group"
+        >
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-void border border-neon/40 flex items-center justify-center text-cyanNeon group-hover:text-white group-hover:bg-neon/20 transition-colors">
+              <!-- Ícone Oficial Telegram (SVG) -->
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+              </svg>
+            </div>
+            <div>
+              <span class="block text-base font-bold text-white tracking-tight">Grupo do Telegram</span>
+              <span class="block text-xs text-zinc-400">Receba avisos em tempo real</span>
+            </div>
+          </div>
+          <svg class="w-5 h-5 text-neon group-hover:text-cyanNeon group-hover:translate-x-0.5 transition-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+          </svg>
+        </a>
+
+      </section>
+    </div>
+
+    <!-- ======================================================
+         3. RODAPÉ COM 3 QUADRADINHOS NEON
+         ====================================================== -->
+    <footer class="w-full mt-12">
+      <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+
+        <!-- Quadradinho 1: Melhores Lançamentos -->
+        <div class="neon-interactive aspect-square rounded-2xl bg-surface border border-neon/50 shadow-neon-box p-2.5 flex flex-col items-center justify-center text-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-neon/10 border border-cyanNeon/30 flex items-center justify-center text-cyanNeon">
+            <!-- Ícone Estrela / Destaque -->
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+          </div>
+          <span class="text-[11px] sm:text-xs font-semibold leading-tight text-zinc-100">
+            Melhores Lançamentos
+          </span>
+        </div>
+
+        <!-- Quadradinho 2: Sorteios de PIX -->
+        <div class="neon-interactive aspect-square rounded-2xl bg-surface border border-neon/50 shadow-neon-box p-2.5 flex flex-col items-center justify-center text-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-neon/10 border border-cyanNeon/30 flex items-center justify-center text-cyanNeon">
+            <!-- Ícone Dinheiro / PIX -->
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+          </div>
+          <span class="text-[11px] sm:text-xs font-semibold leading-tight text-zinc-100">
+            Sorteios de PIX
+          </span>
+        </div>
+
+        <!-- Quadradinho 3: Dinâmicas -->
+        <div class="neon-interactive aspect-square rounded-2xl bg-surface border border-neon/50 shadow-neon-box p-2.5 flex flex-col items-center justify-center text-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-neon/10 border border-cyanNeon/30 flex items-center justify-center text-cyanNeon">
+            <!-- Ícone Raio / Energia -->
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+          </div>
+          <span class="text-[11px] sm:text-xs font-semibold leading-tight text-zinc-100">
+            Dinâmicas
+          </span>
+        </div>
+
+      </div>
+
+      <!-- Assinatura discreta no rodapé -->
+      <p class="text-center text-[11px] text-zinc-600 mt-6 tracking-wide">
+        © <span id="current-year"></span> • Todos os direitos reservados
+      </p>
+    </footer>
+  </main>
+
+  <!-- ======================================================
+       MODAL / GAVETA ANIMADA DE "LANÇAMENTOS"
+       Edite os links internos no código JavaScript abaixo ou
+       diretamente nos tags <a> dentro desta seção.
+       ====================================================== -->
+  <div
+    id="launches-modal"
+    class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div
+      id="modal-card"
+      class="w-full max-w-[420px] rounded-3xl bg-surface border border-cyanNeon/60 shadow-[0_0_40px_rgba(0,136,255,0.45)] p-5 relative max-h-[85vh] flex flex-col"
+    >
+      <!-- Cabeçalho do Modal -->
+      <div class="flex items-center justify-between pb-4 border-b border-neon/25">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyanNeon shadow-[0_0_8px_#00e5ff]"></span>
+          <h2 id="modal-title" class="text-lg font-extrabold text-white tracking-tight">
+            Lançamentos
+          </h2>
+        </div>
+
+        <!-- Botão Fechar -->
+        <button
+          id="close-launches-btn"
+          type="button"
+          aria-label="Fechar janela de lançamentos"
+          class="w-9 h-9 rounded-xl bg-void border border-neon/40 text-zinc-300 hover:text-cyanNeon hover:border-cyanNeon flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Lista de Links de Lançamentos -->
+      <div class="py-4 flex flex-col gap-3 overflow-y-auto custom-scroll">
+
+        <!-- EDITE AQUI: Lançamento 1 -->
+        <a
+          href="https://seusite.com/lancamento-1"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="neon-interactive w-full rounded-2xl bg-void border border-neon/40 px-4 py-3.5 flex items-center justify-between group"
+        >
+          <div>
+            <span class="block text-sm font-bold text-white">Lançamento #1 — Destaque</span>
+            <span class="block text-xs text-cyanNeon/80 mt-0.5">Toque para acessar agora</span>
+          </div>
+          <svg class="w-4 h-4 text-neon group-hover:text-cyanNeon transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+          </svg>
+        </a>
+
+        <!-- EDITE AQUI: Lançamento 2 -->
+        <a
+          href="https://seusite.com/lancamento-2"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="neon-interactive w-full rounded-2xl bg-void border border-neon/40 px-4 py-3.5 flex items-center justify-between group"
+        >
+          <div>
+            <span class="block text-sm font-bold text-white">Lançamento #2 — Exclusivo</span>
+            <span class="block text-xs text-zinc-400 mt-0.5">Vagas limitadas</span>
+          </div>
+          <svg class="w-4 h-4 text-neon group-hover:text-cyanNeon transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+          </svg>
+        </a>
+
+        <!-- EDITE AQUI: Lançamento 3 -->
+        <a
+          href="https://seusite.com/lancamento-3"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="neon-interactive w-full rounded-2xl bg-void border border-neon/40 px-4 py-3.5 flex items-center justify-between group"
+        >
+          <div>
+            <span class="block text-sm font-bold text-white">Lançamento #3 — Novidade</span>
+            <span class="block text-xs text-zinc-400 mt-0.5">Confira os detalhes</span>
+          </div>
+          <svg class="w-4 h-4 text-neon group-hover:text-cyanNeon transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+          </svg>
+        </a>
+
+        <!-- EDITE AQUI: Lançamento 4 -->
+        <a
+          href="https://seusite.com/lancamento-4"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="neon-interactive w-full rounded-2xl bg-void border border-neon/40 px-4 py-3.5 flex items-center justify-between group"
+        >
+          <div>
+            <span class="block text-sm font-bold text-white">Lançamento #4 — Em Breve</span>
+            <span class="block text-xs text-zinc-400 mt-0.5">Entre na lista de espera</span>
+          </div>
+          <svg class="w-4 h-4 text-neon group-hover:text-cyanNeon transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+          </svg>
+        </a>
+
+      </div>
+
+      <!-- Botão inferior para fechar -->
+      <button
+        id="close-launches-footer-btn"
+        type="button"
+        class="w-full mt-2 py-3 rounded-xl bg-neon/15 hover:bg-neon/25 border border-neon/50 text-sm font-semibold text-cyanNeon transition-colors cursor-pointer"
+      >
+        Fechar
+      </button>
+    </div>
+  </div>
+
+  <!-- Script de Interação do Modal -->
+  <script>
+    (function () {
+      try {
+        // Atualiza automaticamente o ano no rodapé
+        const yearEl = document.getElementById('current-year');
+        if (yearEl) {
+          yearEl.textContent = new Date().getFullYear();
+        }
+
+        // Referências dos elementos do modal
+        const openBtn = document.getElementById('open-launches-btn');
+        const closeBtn = document.getElementById('close-launches-btn');
+        const closeFooterBtn = document.getElementById('close-launches-footer-btn');
+        const modal = document.getElementById('launches-modal');
+        const modalCard = document.getElementById('modal-card');
+
+        // Abre o modal de lançamentos com animação
+        function openModal() {
+          modal.classList.remove('hidden');
+          modal.classList.add('flex', 'animate-fade-in');
+          modalCard.classList.remove('animate-modal-in');
+          void modalCard.offsetWidth; // Reinicia a animação CSS
+          modalCard.classList.add('animate-modal-in');
+          document.body.style.overflow = 'hidden';
+        }
+
+        // Fecha o modal de lançamentos
+        function closeModal() {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex', 'animate-fade-in');
+          document.body.style.overflow = '';
+        }
+
+        if (openBtn) openBtn.addEventListener('click', openModal);
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+        if (closeFooterBtn) closeFooterBtn.addEventListener('click', closeModal);
+
+        // Fecha ao clicar fora do card (no fundo escuro)
+        if (modal) {
+          modal.addEventListener('click', function (event) {
+            if (event.target === modal) {
+              closeModal();
+            }
+          });
+        }
+
+        // Fecha ao pressionar a tecla Escape
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+            closeModal();
+          }
+        });
+      } catch (err) {
+        console.error('Erro ao inicializar interações do minisite:', err);
+      }
+    })();
+  </script>
+</body>
+</html>
