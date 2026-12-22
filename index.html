@@ -550,185 +550,273 @@
     })();
   </script>
     <script>
-    (function () {
-      const COOLDOWN_MS = 60 * 60 * 1000;
-      const STORAGE_KEY = 'rei_das_bets_roleta_v1';
-      const PRIZES = [
-        'R$10', 'R$10', 'R$30', 'R$30', 'R$50', 'R$50',
-        'PIX MISTERIOSO', 'NÃO GANHOU', 'NÃO GANHOU', 'NÃO GANHOU',
-        'GANHOU UMA BANCA DE R$50'
-      ];
-      const RETRY_PRIZE = 'TENTE MAIS UMA VEZ';
+  (function () {
+    const COOLDOWN_MS = 60 * 60 * 1000;
+    const STORAGE_KEY = 'rei_das_bets_roleta_v1';
+    const PRIZES = [
+      { label: 'R$10', lines: ['R$10'] },
+      { label: 'R$30', lines: ['R$30'] },
+      { label: 'NÃO GANHOU', lines: ['NÃO', 'GANHOU'] },
+      { label: 'R$50', lines: ['R$50'] },
+      { label: 'TENTE MAIS UMA VEZ', lines: ['TENTE', 'DE NOVO'] },
+      { label: 'R$10', lines: ['R$10'] },
+      { label: 'PIX MISTERIOSO', lines: ['PIX', 'MISTERIOSO'] },
+      { label: 'NÃO GANHOU', lines: ['NÃO', 'GANHOU'] },
+      { label: 'R$30', lines: ['R$30'] },
+      { label: 'NÃO GANHOU', lines: ['NÃO', 'GANHOU'] },
+      { label: 'GANHOU UMA BANCA DE R$50', lines: ['BANCA', 'R$50'] }
+    ];
 
-      const openBtn = document.getElementById('open-wheel-btn');
-      const closeBtn = document.getElementById('close-wheel-btn');
-      const modal = document.getElementById('wheel-modal');
-      const svg = document.getElementById('wheel-svg');
-      const spinBtn = document.getElementById('spin-wheel-btn');
-      const cooldownEl = document.getElementById('wheel-cooldown-text');
-      const statusEl = document.getElementById('wheel-btn-status');
-      const lastBtn = document.getElementById('wheel-last-result-btn');
+    const openBtn = document.getElementById('open-wheel-btn');
+    const closeBtn = document.getElementById('close-wheel-btn');
+    const modal = document.getElementById('wheel-modal');
+    const svg = document.getElementById('wheel-svg');
+    const spinBtn = document.getElementById('spin-wheel-btn');
+    const cooldownEl = document.getElementById('wheel-cooldown-text');
+    const statusEl = document.getElementById('wheel-btn-status');
+    const lastBtn = document.getElementById('wheel-last-result-btn');
 
-      if (!modal || !svg || !spinBtn) return;
+    if (!modal || !svg || !spinBtn) return;
 
-      let currentRotation = 0;
-      let spinning = false;
+    let currentRotation = 0;
+    let spinning = false;
+    let ledTimer = null;
 
-      function readState() {
-        try {
-          return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        } catch (_) {
-          return null;
-        }
+    function readState() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function writeState(data) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (_) {}
+    }
+
+    function formatMMSS(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function polarToCartesian(cx, cy, r, angleDeg) {
+      const rad = (angleDeg - 90) * Math.PI / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function renderWheel() {
+      const n = PRIZES.length;
+      const slice = 360 / n;
+      const cx = 160;
+      const cy = 160;
+      const outerR = 154;
+      const innerR = 136;
+      const hubR = 32;
+
+      let html = `
+        <defs>
+          <radialGradient id="wheelBgGlow" cx="50%" cy="50%" r="55%">
+            <stop offset="0%" stop-color="#0a254d"/>
+            <stop offset="100%" stop-color="#040812"/>
+          </radialGradient>
+          <filter id="neonGlow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2.5" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+        <circle cx="${cx}" cy="${cy}" r="${outerR}" fill="#050b16" stroke="#00e5ff" stroke-width="2.5" filter="url(#neonGlow)"/>
+      `;
+
+      // 24 LEDs ao redor da borda externa
+      const ledCount = 24;
+      for (let i = 0; i < ledCount; i++) {
+        const angle = (i * 360) / ledCount;
+        const pos = polarToCartesian(cx, cy, 145, angle);
+        html += `<circle class="wheel-led" data-idx="${i}" cx="${pos.x.toFixed(1)}" cy="${pos.y.toFixed(1)}" r="3.4" fill="#00e5ff" opacity="0.35"/>`;
       }
 
-      function writeState(data) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        } catch (_) {}
-      }
+      // 11 fatias com texto em 1-2 linhas centralizadas no raio
+      PRIZES.forEach((item, i) => {
+        const startAngle = i * slice;
+        const endAngle = (i + 1) * slice;
+        const p1 = polarToCartesian(cx, cy, innerR, startAngle);
+        const p2 = polarToCartesian(cx, cy, innerR, endAngle);
+        const fill = i % 2 === 0 ? '#071d3d' : '#0b101b';
 
-      function formatMMSS(ms) {
-        const totalSec = Math.max(0, Math.ceil(ms / 1000));
-        const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
-        const s = String(totalSec % 60).padStart(2, '0');
-        return `${m}:${s}`;
-      }
+        html += `
+          <path
+            d="M ${cx} ${cy} L ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${innerR} ${innerR} 0 0 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)} Z"
+            fill="${fill}"
+            stroke="#0088ff"
+            stroke-width="1.3"
+          />
+        `;
 
-      function renderWheel() {
-        const n = PRIZES.length;
-        const slice = 360 / n;
-        const cx = 160, cy = 160, r = 152;
-        let html = '';
+        const midAngle = startAngle + slice / 2;
+        const textPos = polarToCartesian(cx, cy, 94, midAngle);
+        const lineHeight = 10.5;
+        const startOffset = -((item.lines.length - 1) * lineHeight) / 2;
 
-        PRIZES.forEach((label, i) => {
-          const start = (i * slice - 90) * Math.PI / 180;
-          const end = ((i + 1) * slice - 90) * Math.PI / 180;
-          const x1 = cx + r * Math.cos(start);
-          const y1 = cy + r * Math.sin(start);
-          const x2 = cx + r * Math.cos(end);
-          const y2 = cy + r * Math.sin(end);
-          const fill = i % 2 === 0 ? '#061833' : '#0b0d14';
-          const midAngle = i * slice + slice / 2;
+        const tspans = item.lines
+          .map((line, idx) => `<tspan x="${textPos.x.toFixed(1)}" dy="${idx === 0 ? startOffset : lineHeight}">${line}</tspan>`)
+          .join('');
 
-          html += `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2} Z" fill="${fill}" stroke="#00e5ff" stroke-width="1.2"/>`;
-          html += `<text x="${cx}" y="38" fill="#ffffff" font-size="8.5" font-weight="700" text-anchor="middle" transform="rotate(${midAngle} ${cx} ${cy})">${label}</text>`;
-        });
-
-        html += `<circle cx="${cx}" cy="${cy}" r="24" fill="#050507" stroke="#00e5ff" stroke-width="2.5"/>`;
-        svg.innerHTML = html;
-      }
-
-      function playTone(freq, duration) {
-        try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          const ctx = new AudioCtx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          gain.gain.value = 0.06;
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + duration);
-        } catch (_) {}
-      }
-
-      function updateCooldownUI() {
-        const state = readState();
-        const remaining = state && state.nextSpinAt ? state.nextSpinAt - Date.now() : 0;
-
-        if (state && state.lastPrize && lastBtn) {
-          lastBtn.classList.remove('hidden');
-        }
-
-        if (remaining > 0 && !spinning) {
-          cooldownEl.textContent = `Aguarde ${formatMMSS(remaining)} para girar novamente`;
-          if (statusEl) statusEl.textContent = `Cooldown ${formatMMSS(remaining)}`;
-          spinBtn.disabled = true;
-          spinBtn.classList.add('opacity-50', 'cursor-not-allowed');
-        } else {
-          if (!spinning) cooldownEl.textContent = '';
-          if (statusEl) statusEl.textContent = 'Toque para girar';
-          spinBtn.disabled = false;
-          spinBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-        }
-      }
-
-      function spin() {
-        if (spinning) return;
-        const state = readState();
-        if (state && state.nextSpinAt && state.nextSpinAt > Date.now()) {
-          updateCooldownUI();
-          return;
-        }
-
-        spinning = true;
-        updateCooldownUI();
-
-        const n = PRIZES.length;
-        const slice = 360 / n;
-        const index = Math.floor(Math.random() * n);
-        const targetAngle = 360 - (index * slice + slice / 2);
-        currentRotation += 360 * 6 + ((targetAngle - (currentRotation % 360) + 360) % 360);
-
-        svg.style.transform = `rotate(${currentRotation}deg)`;
-        playTone(520, 0.12);
-
-        setTimeout(() => {
-          const prize = PRIZES[index];
-          const isRetry = prize === RETRY_PRIZE;
-          const nextSpinAt = isRetry ? 0 : Date.now() + COOLDOWN_MS;
-
-          writeState({ lastPrize: prize, nextSpinAt });
-          playTone(isRetry ? 660 : 880, 0.25);
-          cooldownEl.textContent = isRetry
-            ? `Resultado: ${RETRY_PRIZE} — giro liberado na hora!`
-            : `Resultado: ${prize}`;
-          spinning = false;
-          updateCooldownUI();
-        }, 4550);
-      }
-
-      renderWheel();
-      updateCooldownUI();
-      setInterval(updateCooldownUI, 1000);
-
-      if (openBtn) {
-        openBtn.addEventListener('click', () => {
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
-          updateCooldownUI();
-        });
-      }
-
-      if (closeBtn) {
-        closeBtn.addEventListener('click', () => {
-          modal.classList.add('hidden');
-          modal.classList.remove('flex');
-        });
-      }
-
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
-          modal.classList.add('hidden');
-          modal.classList.remove('flex');
-        }
+        html += `
+          <text
+            x="${textPos.x.toFixed(1)}"
+            y="${textPos.y.toFixed(1)}"
+            fill="#ffffff"
+            font-size="8.6"
+            font-weight="800"
+            text-anchor="middle"
+            dominant-baseline="central"
+            transform="rotate(${midAngle} ${textPos.x.toFixed(1)} ${textPos.y.toFixed(1)})"
+          >${tspans}</text>
+        `;
       });
 
-      spinBtn.addEventListener('click', spin);
+      // Miolo central com selo
+      html += `
+        <circle cx="${cx}" cy="${cy}" r="${hubR}" fill="#050507" stroke="#00e5ff" stroke-width="2.5" filter="url(#neonGlow)"/>
+        <text x="${cx}" y="${cy - 3}" fill="#00e5ff" font-size="8" font-weight="800" text-anchor="middle">REI</text>
+        <text x="${cx}" y="${cy + 8}" fill="#ffffff" font-size="7" font-weight="700" text-anchor="middle">BETS</text>
+      `;
 
-      if (lastBtn) {
-        lastBtn.addEventListener('click', () => {
-          const state = readState();
-          if (state && state.lastPrize) {
-            cooldownEl.textContent = `Último resultado: ${state.lastPrize}`;
-          }
+      svg.innerHTML = html;
+      startLedAnimation(false);
+    }
+
+    function startLedAnimation(fast) {
+      if (ledTimer) clearInterval(ledTimer);
+      let step = 0;
+      const leds = svg.querySelectorAll('.wheel-led');
+      if (!leds.length) return;
+
+      ledTimer = setInterval(() => {
+        leds.forEach((led, idx) => {
+          const active = fast ? (idx + step) % 2 === 0 : (idx + step) % 4 === 0;
+          led.setAttribute('fill', active ? '#00e5ff' : '#0088ff');
+          led.setAttribute('opacity', active ? '1' : '0.28');
         });
+        step = (step + 1) % 24;
+      }, fast ? 90 : 260);
+    }
+
+    function playTone(freq, duration) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        gain.gain.value = 0.05;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function updateCooldownUI() {
+      const state = readState();
+      const remaining = state && state.nextSpinAt ? state.nextSpinAt - Date.now() : 0;
+
+      if (state && state.lastPrize && lastBtn) {
+        lastBtn.classList.remove('hidden');
       }
-    })();
-  </script>
+
+      if (remaining > 0 && !spinning) {
+        cooldownEl.textContent = `Aguarde ${formatMMSS(remaining)} para girar novamente`;
+        if (statusEl) statusEl.textContent = `Cooldown ${formatMMSS(remaining)}`;
+        spinBtn.disabled = true;
+        spinBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      } else {
+        if (!spinning) cooldownEl.textContent = '';
+        if (statusEl) statusEl.textContent = 'Toque para girar';
+        spinBtn.disabled = false;
+        spinBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
+    function spin() {
+      if (spinning) return;
+      const state = readState();
+      if (state && state.nextSpinAt && state.nextSpinAt > Date.now()) {
+        updateCooldownUI();
+        return;
+      }
+
+      spinning = true;
+      updateCooldownUI();
+      startLedAnimation(true);
+
+      const n = PRIZES.length;
+      const slice = 360 / n;
+      const index = Math.floor(Math.random() * n);
+      const targetAngle = 360 - (index * slice + slice / 2);
+      currentRotation += 360 * 6 + ((targetAngle - (currentRotation % 360) + 360) % 360);
+
+      svg.style.transform = `rotate(${currentRotation}deg)`;
+      playTone(540, 0.12);
+
+      setTimeout(() => {
+        const prizeObj = PRIZES[index];
+        const prize = prizeObj.label;
+        const isRetry = prize === 'TENTE MAIS UMA VEZ';
+        const nextSpinAt = isRetry ? 0 : Date.now() + COOLDOWN_MS;
+
+        writeState({ lastPrize: prize, nextSpinAt });
+        startLedAnimation(false);
+        playTone(isRetry ? 680 : 920, 0.25);
+
+        cooldownEl.textContent = isRetry
+          ? 'Resultado: TENTE MAIS UMA VEZ — giro liberado na hora!'
+          : `Resultado: ${prize}`;
+        spinning = false;
+        updateCooldownUI();
+      }, 4550);
+    }
+
+    renderWheel();
+    updateCooldownUI();
+    setInterval(updateCooldownUI, 1000);
+
+    openBtn?.addEventListener('click', () => {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      updateCooldownUI();
+    });
+
+    closeBtn?.addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    });
+
+    spinBtn.addEventListener('click', spin);
+
+    lastBtn?.addEventListener('click', () => {
+      const state = readState();
+      if (state?.lastPrize) {
+        cooldownEl.textContent = `Último resultado: ${state.lastPrize}`;
+      }
+    });
+  })();
+</script>
 </body>
 </html>
